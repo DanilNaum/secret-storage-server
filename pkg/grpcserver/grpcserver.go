@@ -22,11 +22,15 @@ type grpcServer struct {
 }
 
 func NewGrpcServer(port int, handlers ...handler) *grpcServer {
-	interseptors := make([]grpc.UnaryServerInterceptor, 0, 4)
+	unaryInterseptors := make([]grpc.UnaryServerInterceptor, 0, 4)
 	for _, handler := range handlers {
-		interseptors = append(interseptors, handler.GetUnaryInterseptors()...)
+		unaryInterseptors = append(unaryInterseptors, handler.GetUnaryInterseptors()...)
 	}
-	grpcServ := grpc.NewServer(grpc.ChainUnaryInterceptor(interseptors...))
+	streamInterseptors := make([]grpc.StreamServerInterceptor, 0, 4)
+	for _, handler := range handlers {
+		streamInterseptors = append(streamInterseptors, handler.GetStreamInterseptors()...)
+	}
+	grpcServ := grpc.NewServer(grpc.ChainUnaryInterceptor(unaryInterseptors...), grpc.ChainStreamInterceptor(streamInterseptors...))
 	reflection.Register(grpcServ)
 
 	for _, handler := range handlers {

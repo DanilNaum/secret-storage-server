@@ -2,6 +2,7 @@ package migration
 
 import (
 	"database/sql"
+	// "errors"
 
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database/postgres"
@@ -66,6 +67,7 @@ func (mig *migrator) Migrate() error {
 	if err != nil {
 		return err
 	}
-	
-	return m.Up()
+	m.Up()
+
+	return nil
 }

@@ -2,12 +2,36 @@ package entity
 
 type recordType int32
 
+func (r *recordType)String() string {
+	switch *r {
+	case RecordTypeText:
+		return "text"
+	case RecordTypeFile:
+		return "file"
+	case RecordTypeCredentials:
+		return "credentials"
+	default:
+		return "unknown"
+	}
+}
 const (
 	RecordTypeUnknown recordType = iota
 	RecordTypeText
 	RecordTypeFile
 	RecordTypeCredentials
 )
+func RecordTypeFromString(s string) recordType {
+	switch s {
+	case "text":
+		return RecordTypeText
+	case "file":
+		return RecordTypeFile
+	case "credentials":
+		return RecordTypeCredentials
+	default:
+		return RecordTypeUnknown
+	}
+}
 
 type RecordInfo struct{
 	ID         string
@@ -19,7 +43,7 @@ type Record struct {
 	*RecordInfo
 	Credential *Credential
 	Text       *Text
-	File       *File
+
 }
 
 type Credential struct {
@@ -29,10 +53,4 @@ type Credential struct {
 
 type Text struct {
 	Content string
-}
-
-type File struct {
-	FileSize    int64
-	FileHash    string
-	ContentType string
 }

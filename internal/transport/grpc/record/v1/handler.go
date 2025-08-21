@@ -2,6 +2,9 @@ package record
 
 import (
 	"context"
+	"errors"
+	"io"
+
 	// "fmt"
 	// "go/token"
 	// "strings"
@@ -10,10 +13,11 @@ import (
 	"github.com/DanilNaum/secret-storage-server/pkg/grpcserver"
 	pb "github.com/DanilNaum/secret-storage-server/pkg/proto"
 	"google.golang.org/grpc"
+
 	// "google.golang.org/grpc/codes"
 	// "google.golang.org/grpc/status"
+	"github.com/DanilNaum/secret-storage-server/internal/filerepository"
 )
-
 
 type JWTManager[T any] interface {
 	ParseToken(tokenString string) (T, error)
@@ -24,7 +28,10 @@ type usecase interface {
 	GetRecord(context.Context, int, string) (*entity.Record, error)
 	ListRecords(context.Context, int) ([]*entity.RecordInfo, error)
 	UpdateRecord(context.Context, int, *entity.Record) error
-
+}
+type fileRepo interface {
+	SaveFile(metadata *filerepository.FileMetadata, chunks <-chan []byte, errChan <-chan error) error
+	GetFile(fileID string) (*filerepository.FileInfo, <-chan []byte, error)
 }
 
 type grpcRecordHandler struct {
@@ -32,11 +39,11 @@ type grpcRecordHandler struct {
 	jwtManager JWTManager[int]
 	usecase    usecase
 	grpcserver.Handler
+	fileRepo fileRepo
 }
 
-
-func NewGrpcRecordHandler(jwtManager JWTManager[int], usecase usecase) *grpcRecordHandler {
-	return &grpcRecordHandler{jwtManager: jwtManager, usecase: usecase}
+func NewGrpcRecordHandler(jwtManager JWTManager[int], usecase usecase, fileRepo fileRepo) *grpcRecordHandler {
+	return &grpcRecordHandler{jwtManager: jwtManager, usecase: usecase, fileRepo: fileRepo}
 }
 
 type request interface {
@@ -60,7 +67,7 @@ func (h *grpcRecordHandler) CreateRecord(ctx context.Context, req *pb.CreateReco
 	if err != nil {
 		return nil, err
 	}
-	id, err := h.usecase.CreateRecord(ctx ,userId, recordToEntityRecord(req.Record))
+	id, err := h.usecase.CreateRecord(ctx, userId, recordToEntityRecord(req.Record))
 	if err != nil {
 		return &pb.CreateRecordResponse{
 			Success: false,
@@ -92,11 +99,45 @@ func (h *grpcRecordHandler) DeleteRecord(ctx context.Context, req *pb.DeleteReco
 }
 
 func (h *grpcRecordHandler) DownloadFile(req *pb.FileDownloadRequest, stream grpc.ServerStreamingServer[pb.FileDownloadResponse]) error {
+
 	userId, err := h.getUserId(stream.Context())
 	if err != nil {
 		return err
 	}
-	_ = userId
+	_, err = h.usecase.GetRecord(stream.Context(), userId, req.RecordId)
+	if err != nil {
+		return err
+	}
+
+	info, chunks, err := h.fileRepo.GetFile(req.RecordId)
+	if err != nil {
+		return err
+	}
+	err = stream.Send(&pb.FileDownloadResponse{
+		Data: &pb.FileDownloadResponse_Info{
+			Info: &pb.FileMetadata{
+				RecordId:    req.RecordId,
+				Filename:    info.Filename,
+				FileSize:    info.FileSize,
+				ContentType: info.ContentType,
+			},
+		},
+	})
+	if err != nil {
+		return err
+	}
+
+	for chunk := range chunks {
+		err := stream.Send(&pb.FileDownloadResponse{
+			Data: &pb.FileDownloadResponse_Chunk{
+				Chunk: chunk,
+			},
+		})
+		if err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 
@@ -158,6 +199,75 @@ func (h *grpcRecordHandler) UploadFile(stream grpc.ClientStreamingServer[pb.File
 	if err != nil {
 		return err
 	}
-	_ = userId
+
+	req, err := stream.Recv()
+	if err != nil {
+		return err
+	}
+	metadata, ok := req.Data.(*pb.FileUploadRequest_Metadata)
+	if !ok {
+		return errors.New("expect metadata, got something else")
+	}
+	// err = stream.SendMsg(&pb.FileUploadResponse{
+	// 	Success: true,
+	// })
+
+	_, err = h.usecase.GetRecord(stream.Context(), userId, metadata.Metadata.RecordId)
+	if err != nil {
+		return err
+	}
+
+	chunc := make(chan []byte, 1)
+	errChan := make(chan error, 1)
+	go func() {
+			defer close(chunc)
+			defer close(errChan)
+	LOOP:
+		for {
+		
+			req, err := stream.Recv()
+			if errors.Is(err, io.EOF) {
+				break LOOP
+			}
+			if err != nil {
+				stream.SendMsg(&pb.FileUploadResponse{
+					Success: false,
+					Message: err.Error(),
+				},
+				)
+				errChan <- err
+				return 
+			}
+
+			switch r := req.Data.(type) {
+			case *pb.FileUploadRequest_Chunk:
+				chunc <- r.Chunk
+			case *pb.FileUploadRequest_Metadata:
+				errChan <- errors.New("expect chunk, got metadata")
+				return
+			}
+
+		}
+	}()
+	err = h.fileRepo.SaveFile(
+		&filerepository.FileMetadata{RecordID: metadata.Metadata.GetRecordId(),
+			FileInfo: &filerepository.FileInfo{
+				Filename:    metadata.Metadata.Filename,
+				FileSize:    metadata.Metadata.FileSize,
+				ContentType: metadata.Metadata.ContentType,
+			},
+		}, chunc, errChan)
+	if err != nil {
+		stream.SendMsg(&pb.FileUploadResponse{
+			Success: false,
+			Message: err.Error(),
+		},
+		)
+		return err
+	}
+
+	stream.SendMsg(&pb.FileUploadResponse{
+		Success: true,
+	})
 	return nil
 }

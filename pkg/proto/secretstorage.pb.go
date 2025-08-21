@@ -620,9 +620,6 @@ func (x *TextData) GetTextContent() string {
 
 type FileData struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	FileSize      int64                  `protobuf:"varint,1,opt,name=file_size,json=fileSize,proto3" json:"file_size,omitempty"`
-	FileHash      string                 `protobuf:"bytes,2,opt,name=file_hash,json=fileHash,proto3" json:"file_hash,omitempty"`
-	ContentType   string                 `protobuf:"bytes,3,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -655,27 +652,6 @@ func (x *FileData) ProtoReflect() protoreflect.Message {
 // Deprecated: Use FileData.ProtoReflect.Descriptor instead.
 func (*FileData) Descriptor() ([]byte, []int) {
 	return file_pkg_proto_secretstorage_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *FileData) GetFileSize() int64 {
-	if x != nil {
-		return x.FileSize
-	}
-	return 0
-}
-
-func (x *FileData) GetFileHash() string {
-	if x != nil {
-		return x.FileHash
-	}
-	return ""
-}
-
-func (x *FileData) GetContentType() string {
-	if x != nil {
-		return x.ContentType
-	}
-	return ""
 }
 
 type ServerRecord struct {
@@ -1479,11 +1455,10 @@ func (*FileUploadRequest_Chunk) isFileUploadRequest_Data() {}
 
 type FileMetadata struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	AuthToken     string                 `protobuf:"bytes,1,opt,name=auth_token,json=authToken,proto3" json:"auth_token,omitempty"`
-	RecordId      string                 `protobuf:"bytes,2,opt,name=record_id,json=recordId,proto3" json:"record_id,omitempty"`
-	Filename      string                 `protobuf:"bytes,3,opt,name=filename,proto3" json:"filename,omitempty"`
-	FileSize      int64                  `protobuf:"varint,4,opt,name=file_size,json=fileSize,proto3" json:"file_size,omitempty"`
-	ContentType   string                 `protobuf:"bytes,5,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	RecordId      string                 `protobuf:"bytes,1,opt,name=record_id,json=recordId,proto3" json:"record_id,omitempty"`
+	Filename      string                 `protobuf:"bytes,2,opt,name=filename,proto3" json:"filename,omitempty"`
+	FileSize      int64                  `protobuf:"varint,3,opt,name=file_size,json=fileSize,proto3" json:"file_size,omitempty"`
+	ContentType   string                 `protobuf:"bytes,4,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1516,13 +1491,6 @@ func (x *FileMetadata) ProtoReflect() protoreflect.Message {
 // Deprecated: Use FileMetadata.ProtoReflect.Descriptor instead.
 func (*FileMetadata) Descriptor() ([]byte, []int) {
 	return file_pkg_proto_secretstorage_proto_rawDescGZIP(), []int{24}
-}
-
-func (x *FileMetadata) GetAuthToken() string {
-	if x != nil {
-		return x.AuthToken
-	}
-	return ""
 }
 
 func (x *FileMetadata) GetRecordId() string {
@@ -1609,7 +1577,6 @@ type FileDownloadRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AuthToken     string                 `protobuf:"bytes,1,opt,name=auth_token,json=authToken,proto3" json:"auth_token,omitempty"`
 	RecordId      string                 `protobuf:"bytes,2,opt,name=record_id,json=recordId,proto3" json:"record_id,omitempty"`
-	FileId        string                 `protobuf:"bytes,3,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1654,13 +1621,6 @@ func (x *FileDownloadRequest) GetAuthToken() string {
 func (x *FileDownloadRequest) GetRecordId() string {
 	if x != nil {
 		return x.RecordId
-	}
-	return ""
-}
-
-func (x *FileDownloadRequest) GetFileId() string {
-	if x != nil {
-		return x.FileId
 	}
 	return ""
 }
@@ -1713,7 +1673,7 @@ func (x *FileDownloadResponse) GetData() isFileDownloadResponse_Data {
 	return nil
 }
 
-func (x *FileDownloadResponse) GetInfo() *FileInfo {
+func (x *FileDownloadResponse) GetInfo() *FileMetadata {
 	if x != nil {
 		if x, ok := x.Data.(*FileDownloadResponse_Info); ok {
 			return x.Info
@@ -1736,7 +1696,7 @@ type isFileDownloadResponse_Data interface {
 }
 
 type FileDownloadResponse_Info struct {
-	Info *FileInfo `protobuf:"bytes,1,opt,name=info,proto3,oneof"`
+	Info *FileMetadata `protobuf:"bytes,1,opt,name=info,proto3,oneof"`
 }
 
 type FileDownloadResponse_Chunk struct {
@@ -1746,74 +1706,6 @@ type FileDownloadResponse_Chunk struct {
 func (*FileDownloadResponse_Info) isFileDownloadResponse_Data() {}
 
 func (*FileDownloadResponse_Chunk) isFileDownloadResponse_Data() {}
-
-type FileInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Filename      string                 `protobuf:"bytes,1,opt,name=filename,proto3" json:"filename,omitempty"`
-	FileSize      int64                  `protobuf:"varint,2,opt,name=file_size,json=fileSize,proto3" json:"file_size,omitempty"`
-	ContentType   string                 `protobuf:"bytes,3,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
-	FileHash      string                 `protobuf:"bytes,4,opt,name=file_hash,json=fileHash,proto3" json:"file_hash,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *FileInfo) Reset() {
-	*x = FileInfo{}
-	mi := &file_pkg_proto_secretstorage_proto_msgTypes[28]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *FileInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*FileInfo) ProtoMessage() {}
-
-func (x *FileInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_pkg_proto_secretstorage_proto_msgTypes[28]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use FileInfo.ProtoReflect.Descriptor instead.
-func (*FileInfo) Descriptor() ([]byte, []int) {
-	return file_pkg_proto_secretstorage_proto_rawDescGZIP(), []int{28}
-}
-
-func (x *FileInfo) GetFilename() string {
-	if x != nil {
-		return x.Filename
-	}
-	return ""
-}
-
-func (x *FileInfo) GetFileSize() int64 {
-	if x != nil {
-		return x.FileSize
-	}
-	return 0
-}
-
-func (x *FileInfo) GetContentType() string {
-	if x != nil {
-		return x.ContentType
-	}
-	return ""
-}
-
-func (x *FileInfo) GetFileHash() string {
-	if x != nil {
-		return x.FileHash
-	}
-	return ""
-}
 
 var File_pkg_proto_secretstorage_proto protoreflect.FileDescriptor
 
@@ -1855,11 +1747,9 @@ const file_pkg_proto_secretstorage_proto_rawDesc = "" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\"-\n" +
 	"\bTextData\x12!\n" +
-	"\ftext_content\x18\x01 \x01(\tR\vtextContent\"g\n" +
-	"\bFileData\x12\x1b\n" +
-	"\tfile_size\x18\x01 \x01(\x03R\bfileSize\x12\x1b\n" +
-	"\tfile_hash\x18\x02 \x01(\tR\bfileHash\x12!\n" +
-	"\fcontent_type\x18\x03 \x01(\tR\vcontentType\"\x9f\x01\n" +
+	"\ftext_content\x18\x01 \x01(\tR\vtextContent\"\n" +
+	"\n" +
+	"\bFileData\"\x9f\x01\n" +
 	"\fServerRecord\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12-\n" +
@@ -1915,31 +1805,23 @@ const file_pkg_proto_secretstorage_proto_rawDesc = "" +
 	"\x11FileUploadRequest\x129\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.secretstorage.FileMetadataH\x00R\bmetadata\x12\x16\n" +
 	"\x05chunk\x18\x02 \x01(\fH\x00R\x05chunkB\x06\n" +
-	"\x04data\"\xa6\x01\n" +
-	"\fFileMetadata\x12\x1d\n" +
-	"\n" +
-	"auth_token\x18\x01 \x01(\tR\tauthToken\x12\x1b\n" +
-	"\trecord_id\x18\x02 \x01(\tR\brecordId\x12\x1a\n" +
-	"\bfilename\x18\x03 \x01(\tR\bfilename\x12\x1b\n" +
-	"\tfile_size\x18\x04 \x01(\x03R\bfileSize\x12!\n" +
-	"\fcontent_type\x18\x05 \x01(\tR\vcontentType\"H\n" +
+	"\x04data\"\x87\x01\n" +
+	"\fFileMetadata\x12\x1b\n" +
+	"\trecord_id\x18\x01 \x01(\tR\brecordId\x12\x1a\n" +
+	"\bfilename\x18\x02 \x01(\tR\bfilename\x12\x1b\n" +
+	"\tfile_size\x18\x03 \x01(\x03R\bfileSize\x12!\n" +
+	"\fcontent_type\x18\x04 \x01(\tR\vcontentType\"H\n" +
 	"\x12FileUploadResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"j\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"Q\n" +
 	"\x13FileDownloadRequest\x12\x1d\n" +
 	"\n" +
 	"auth_token\x18\x01 \x01(\tR\tauthToken\x12\x1b\n" +
-	"\trecord_id\x18\x02 \x01(\tR\brecordId\x12\x17\n" +
-	"\afile_id\x18\x03 \x01(\tR\x06fileId\"e\n" +
-	"\x14FileDownloadResponse\x12-\n" +
-	"\x04info\x18\x01 \x01(\v2\x17.secretstorage.FileInfoH\x00R\x04info\x12\x16\n" +
+	"\trecord_id\x18\x02 \x01(\tR\brecordId\"i\n" +
+	"\x14FileDownloadResponse\x121\n" +
+	"\x04info\x18\x01 \x01(\v2\x1b.secretstorage.FileMetadataH\x00R\x04info\x12\x16\n" +
 	"\x05chunk\x18\x02 \x01(\fH\x00R\x05chunkB\x06\n" +
-	"\x04data\"\x83\x01\n" +
-	"\bFileInfo\x12\x1a\n" +
-	"\bfilename\x18\x01 \x01(\tR\bfilename\x12\x1b\n" +
-	"\tfile_size\x18\x02 \x01(\x03R\bfileSize\x12!\n" +
-	"\fcontent_type\x18\x03 \x01(\tR\vcontentType\x12\x1b\n" +
-	"\tfile_hash\x18\x04 \x01(\tR\bfileHash*6\n" +
+	"\x04data*6\n" +
 	"\n" +
 	"RecordType\x12\x0f\n" +
 	"\vCREDENTIALS\x10\x00\x12\r\n" +
@@ -1972,7 +1854,7 @@ func file_pkg_proto_secretstorage_proto_rawDescGZIP() []byte {
 }
 
 var file_pkg_proto_secretstorage_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_pkg_proto_secretstorage_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_pkg_proto_secretstorage_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_pkg_proto_secretstorage_proto_goTypes = []any{
 	(RecordType)(0),                  // 0: secretstorage.RecordType
 	(*RegisterRequest)(nil),          // 1: secretstorage.RegisterRequest
@@ -2003,7 +1885,6 @@ var file_pkg_proto_secretstorage_proto_goTypes = []any{
 	(*FileUploadResponse)(nil),       // 26: secretstorage.FileUploadResponse
 	(*FileDownloadRequest)(nil),      // 27: secretstorage.FileDownloadRequest
 	(*FileDownloadResponse)(nil),     // 28: secretstorage.FileDownloadResponse
-	(*FileInfo)(nil),                 // 29: secretstorage.FileInfo
 }
 var file_pkg_proto_secretstorage_proto_depIdxs = []int32{
 	8,  // 0: secretstorage.Record.credentials:type_name -> secretstorage.CredentialsData
@@ -2016,7 +1897,7 @@ var file_pkg_proto_secretstorage_proto_depIdxs = []int32{
 	11, // 7: secretstorage.ListRecordsResponse.records:type_name -> secretstorage.ServerRecord
 	11, // 8: secretstorage.GetServerRecordsResponse.server_records:type_name -> secretstorage.ServerRecord
 	25, // 9: secretstorage.FileUploadRequest.metadata:type_name -> secretstorage.FileMetadata
-	29, // 10: secretstorage.FileDownloadResponse.info:type_name -> secretstorage.FileInfo
+	25, // 10: secretstorage.FileDownloadResponse.info:type_name -> secretstorage.FileMetadata
 	1,  // 11: secretstorage.AuthService.Register:input_type -> secretstorage.RegisterRequest
 	3,  // 12: secretstorage.AuthService.Authenticate:input_type -> secretstorage.AuthenticateRequest
 	5,  // 13: secretstorage.AuthService.Logout:input_type -> secretstorage.LogoutRequest
@@ -2068,7 +1949,7 @@ func file_pkg_proto_secretstorage_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_pkg_proto_secretstorage_proto_rawDesc), len(file_pkg_proto_secretstorage_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   29,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

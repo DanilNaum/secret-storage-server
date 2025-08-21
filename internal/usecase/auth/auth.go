@@ -8,7 +8,9 @@ import (
 
 	"github.com/thanhpk/randstr"
 )
+
 const saltLength = 10
+
 type repository interface {
 	CreateUser(ctx context.Context, user *entity.UserDTO) (int, error)
 	GetUserByLogin(ctx context.Context, login string) (*entity.UserDTO, error)
@@ -39,8 +41,21 @@ func NewAuthUsecase(repo repository, jwtManager jwtManager, hasher hasher) *auth
 }
 
 func (u *authUsecase) Authenticate(ctx context.Context, login, password string) (*entity.AuthData, error) {
+	user, err := u.repo.GetUserByLogin(ctx, login)
+	if err != nil {
+		return nil, fmt.Errorf("invalid login or password")
+	}
+	if ok, err := u.hasher.Verify(password, user.PasswordHash); !ok || err != nil {
 
-	return nil, nil
+		return nil, fmt.Errorf("invalid login or password")
+	}
+	token, err := u.jwtManager.GenerateToken(user.ID)
+
+	return &entity.AuthData{
+		JWTToken: token,
+		Salt:     user.Salt,
+	}, nil
+
 }
 func (u *authUsecase) Register(ctx context.Context, login, password string) (*entity.AuthData, error) {
 	hash, err := u.hasher.Hash(password)
@@ -53,7 +68,7 @@ func (u *authUsecase) Register(ctx context.Context, login, password string) (*en
 		Salt:         randstr.String(saltLength),
 	}
 	id, err := u.repo.CreateUser(ctx, user)
-	if err != nil{
+	if err != nil {
 		// TODO: обработать ошибки, в случае дублирования логина
 		return nil, fmt.Errorf("unexpected server error, failed to create user")
 	}
@@ -61,7 +76,7 @@ func (u *authUsecase) Register(ctx context.Context, login, password string) (*en
 	token, err := u.jwtManager.GenerateToken(id)
 
 	return &entity.AuthData{
-		JWTToken : token,
-		Salt: user.Salt,
+		JWTToken: token,
+		Salt:     user.Salt,
 	}, nil
 }

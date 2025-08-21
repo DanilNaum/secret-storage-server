@@ -10,6 +10,7 @@ import (
 	"syscall"
 
 	"github.com/DanilNaum/secret-storage-server/internal/config"
+	"github.com/DanilNaum/secret-storage-server/internal/filerepository"
 	"github.com/DanilNaum/secret-storage-server/internal/storage"
 	authhandler "github.com/DanilNaum/secret-storage-server/internal/transport/grpc/auth/v1"
 	recordhandler "github.com/DanilNaum/secret-storage-server/internal/transport/grpc/record/v1"
@@ -59,14 +60,15 @@ func run(log *log.Logger) error {
 	authUsecase := auth.NewAuthUsecase(storage, jwtManager, hasher)
 	authHandler := authhandler.NewGrpcAuthHandler(authUsecase)
 
+	recordUsecase := record.NewRecordUsecase(storage, storage, storage)
+fileRepo := filerepository.NewFileRepository("./files")
 
-	recordUsecase := record.NewRecordUsecase(nil)
-	recordHandler := recordhandler.NewGrpcRecordHandler(jwtManager, recordUsecase)
+	recordHandler := recordhandler.NewGrpcRecordHandler(jwtManager, recordUsecase, fileRepo)
 	grpcserver := grpcserver.NewGrpcServer(conf.GetGRPCPort(), authHandler, recordHandler)
 	grpcserver.Run(ctx)
 
-	err  = <- grpcserver.Notify()
-	if err != nil{
+	err = <-grpcserver.Notify()
+	if err != nil {
 		return fmt.Errorf("grpc server failed with error %w", err)
 	}
 	return nil

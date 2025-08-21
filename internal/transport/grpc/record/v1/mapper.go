@@ -27,11 +27,7 @@ func recordToEntityRecord(r *pb.Record) *entity.Record {
 		}
 	case *pb.Record_FileData:
 		record.Type = entity.RecordTypeFile
-		record.File = &entity.File{
-			FileSize:    cont.FileData.GetFileSize(),
-			FileHash:    cont.FileData.GetFileHash(),
-			ContentType: cont.FileData.GetContentType(),
-		}
+	
 	}
 	return record
 }
@@ -52,17 +48,14 @@ func recordFromEntityRecord(r *entity.Record) *pb.Record {
 	case entity.RecordTypeText:
 		record.Content = &pb.Record_TextData{
 			TextData: &pb.TextData{
-				TextContent: r.Text.Content,
+					// TextContent: r.Text.Content,
 			},
 		}
 	case entity.RecordTypeFile:
-		record.Content = &pb.Record_FileData{
-			FileData: &pb.FileData{
-				FileSize:    r.File.FileSize,
-				FileHash:    r.File.FileHash,
-				ContentType: r.File.ContentType,
-			},
+		record.Content	= &pb.Record_FileData{
+		    
 		}
+
 	}
 	return record
 }
